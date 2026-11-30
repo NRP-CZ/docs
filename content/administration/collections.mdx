@@ -1,5 +1,6 @@
 import { Callout, Steps, Cards } from "nextra/components";
 import { Card } from "@/components/card";
+import { Badge } from "@/components/badge";
 
 # Collections
 
@@ -7,8 +8,7 @@ import { Card } from "@/components/card";
 community — which *owns* its records and governs their lifecycle — a collection
 simply *selects* records that match a search query, and collections can be
 organized hierarchically into trees to build meaningful, browsable groupings of
-content. A collection cannot enforce access restrictions; that remains the job
-of communities.
+content. Collections do not change who can see a record. Users only see the records they already have access to.
 
 Collections are built on top of InvenioRDM's collections feature. For the
 underlying concepts (collection trees, per-collection search queries, nesting,
@@ -16,7 +16,27 @@ and the Python API used to create them), see the upstream
 <a href="https://inveniordm.docs.cern.ch/operate/customize/collections/" target="_blank" rel="noopener noreferrer">InvenioRDM collections documentation</a>.
 This page describes what NRP adds on top of it and how to enable it.
 
+## Enabling collections
+
+To enable collections, add the following to your `invenio.cfg`:
+
+```python filename="invenio.cfg"
+import oarepo_config as config
+
+config.configure_collections()
+```
+
+<Callout type="warning">
+  In `invenio.cfg`, put `config.configure_collections()` **above** `config.configure_cron()`.
+  Otherwise the number of records shown for each collection is never updated.
+</Callout>
+
+In RDM 15, you can also change the default limits — see the
+[configuration reference](/customize/configure/reference#configure_collections).
+
 ## Global collections
+
+<Badge variant="yellow">Requires RDM 15</Badge>
 
 InvenioRDM scopes each collection tree to a single community, so a collection
 only ever searches within that community's records. NRP adds the concept of
@@ -30,54 +50,74 @@ against the whole repository. This lets you build repository-wide, thematic
 browsing (for example "Datasets", "Publications", "Software") that is not tied to
 any one community.
 
-## Enabling collections
+### Enabling global collections
 
-Use the `configure_collections` configuration helper in your deployment configuration (`invenio.cfg`) — it sets the low-level constants for you:
+Global collections build on the regular collections feature, so collections must be
+enabled first.
 
-```python
-import oarepo_config as config
+<Steps>
 
-config.configure_collections(
-    # show the Collections menu item and enable collection management
-    communities_collections_enabled=True,
-    # allow 3 levels of hierarchy: root + children + grandchildren
-    max_depth=2,
-)
+#### Enable collections
+
+Make sure `config.configure_collections()` is in your `invenio.cfg` — see
+[Enabling collections](#enabling-collections).
+
+#### Add the global collections community
+
+Global collections live in a dedicated community whose slug matches the
+`community_slug` parameter (`global` by default). Add it to the community fixture in
+`app_data/communities.yaml`:
+
+```yaml filename="app_data/communities.yaml"
+- slug: global
+  metadata:
+    title: Global Collections Community
+  access:
+    visibility: restricted
+    members_visibility: restricted
+    member_policy: closed
+    record_policy: closed
+    record_submission_policy: closed
+    review_policy: closed
+  custom_fields:
+    allowed_workflows:
+      - community
+    workflow: community
 ```
 
-A bare `configure_collections()` call is enough to turn collections on. See the
-[configuration reference](/customize/configure/reference#configure_collections) for the full
-parameter description.
+#### Load the fixture
 
-The helper sets the following constants:
+```bash
+.venv/bin/invenio rdm-records fixtures
+```
+<Callout type="info">
+  The loader **skips slugs that already exist**. If a `global` community is already
+  present, the fixture does nothing.
+</Callout>
+
+</Steps>
+
+
+`config.configure_collections()` sets the following defaults:
 
 | Constant | Default | Description |
 |----------|---------|-------------|
-| `COMMUNITIES_COLLECTIONS_ENABLED` | `True` | Master switch. Must be truthy for the **Collections** menu item to appear. |
-| `COLLECTIONS_MAX_DEPTH` | `2` | Maximum nesting depth of collection trees: `2` allows three levels (root + children + grandchildren). |
-
-<Callout type="warning">
-  Place `configure_collections()` **before** `configure_cron()` in `invenio.cfg`. The cron
-  helper decides whether to schedule the hourly job that recounts collection record sizes by
-  reading `COMMUNITIES_COLLECTIONS_ENABLED` at the point `configure_cron()` is called — if
-  the helper call comes later, the job is never scheduled and the counts shown on the browse
-  pages stay stale.
-</Callout>
+| `COMMUNITIES_COLLECTIONS_ENABLED` | `True` | Turns the collections feature on or off. |
+| `COLLECTIONS_MAX_DEPTH` | `1` | Collections can have one level of subcollections; this cannot be changed. |
+| `COLLECTIONS_COMMUNITY_SLUG` | `"global"` | The community that holds collections spanning the whole repository; set to `None` to turn them off. |
+| `COLLECTIONS_MAX_TREES` | `10` | How many collection trees a community can have. Set to `0` for no limit. |
+| `COLLECTIONS_MAX_COLLECTIONS_PER_TREE` | `100` | How many collections one tree can contain. Set to `0` for no limit. |
 
 The remaining collection-related variables are not covered by the helper and are set directly in `invenio.cfg`:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `INVENIO_COLLECTIONS_COMMUNITY_SLUG` | `"global"` | Slug of the community that holds the cross-repository ("global") collection trees. Its collections search across all records. Set to `None` to disable global collections. |
-| `INVENIO_COLLECTIONS_UI_URL_PREFIX` | `"/collections"` | URL prefix under which the collections UI is mounted. |
 | `COMMUNITIES_COLLECTIONS_MENU_ORDER` | `2` | Position of the **Collections** item within the main menu. |
+| `COLLECTIONS_UI_URL_PREFIX` | `"/collections"` | URL prefix under which the collections UI is mounted. |
 
 <Callout type="info">
-  Menu visibility is controlled solely by `COMMUNITIES_COLLECTIONS_ENABLED` — as
-  long as it is truthy, the **Collections** item is shown. For the page to be
-  useful, though, you still need to create the holder community (matching
-  `INVENIO_COLLECTIONS_COMMUNITY_SLUG`) and at least one collection tree on it;
-  otherwise the tab leads to an empty browse page.
+  The **Collections** menu item is shown only if both conditions are true:
+  collections are enabled, and the `global` community exists.
 </Callout>
 
 Once enabled, a **Collections** tab appears in the repository's main menu,

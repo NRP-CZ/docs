@@ -1,4 +1,5 @@
 import { Callout } from "nextra/components";
+import { Badge } from "@/components/badge";
 
 # Configuration Reference
  
@@ -541,6 +542,8 @@ config.configure_communities(
 
 ## `configure_collections`
 
+<Badge variant="yellow">Requires RDM 15</Badge>
+
 Configure the collections feature. Collections are curated, browsable subsets of records — "saved searches": each collection stores a search query, and its records are whatever that query matches; a record is never added to a collection by hand. Collections can be organized hierarchically into trees to build meaningful, browsable groupings of content.
 
 _Defined in `oarepo_config/collections.py`._
@@ -549,15 +552,20 @@ _Defined in `oarepo_config/collections.py`._
 
 | Name | Type | Default | Description |
 |------|------|----------|-------------|
-| **communities_collections_enabled** | `bool` | `True` | Master switch. Shows the **Collections** menu item and the community settings panel, and enables the `manage_collections` permission. |
-| **max_depth** | `int` | `2` | Maximum nesting depth of collection trees. The value `2` allows three levels of hierarchy: root collections + their children + grandchildren. |
+| **enabled** | `bool` | `True` | Master switch. Shows the **Collections** menu item and the community settings panel, and enables the `manage_collections` permission. |
+| **community_slug** | `Literal["global"] \| None` | `"global"` | Slug of the community that holds the cross-repository ("global") collection trees; their collections search across all records. The only accepted value is `"global"`. Set to `None` to disable global collections. |
+| **max_trees** | `int` | `10` | Maximum number of collection trees per community. Creating another tree fails once the limit is reached. Set to `0` for no limit. |
+| **max_collections_per_tree** | `int` | `100` | Maximum number of collections in a single tree, counted across all levels. Creating another collection fails once the limit is reached. Set to `0` for no limit. |
 
 ### Effect
 
 Sets the following constants in the caller module:
 
-- `COMMUNITIES_COLLECTIONS_ENABLED` — from `communities_collections_enabled`.
-- `COLLECTIONS_MAX_DEPTH` — from `max_depth`.
+- `COMMUNITIES_COLLECTIONS_ENABLED` — set to `enabled`.
+- `COLLECTIONS_COMMUNITY_SLUG` — set to `community_slug`. Any value other than `"global"` or `None` raises `ValueError`.
+- `COLLECTIONS_MAX_TREES` — set to `max_trees`.
+- `COLLECTIONS_MAX_COLLECTIONS_PER_TREE` — set to `max_collections_per_tree`.
+- `COLLECTIONS_MAX_DEPTH` — always set to `1`, so collection trees have two levels: root collections and their children. The Invenio collections UI displays only these two levels; with a higher value set directly in `invenio.cfg`, deeper subcollections can still be created, but they are not shown in the UI.
 
 <Callout type="warning">
   Call `configure_collections()` **before** `configure_cron()`. The cron helper decides
@@ -569,7 +577,7 @@ Sets the following constants in the caller module:
 
 Note that a bare `configure_collections()` call turns collections on, while the raw `COMMUNITIES_COLLECTIONS_ENABLED` constant defaults to `False`.
 
-Variables such as `INVENIO_COLLECTIONS_COMMUNITY_SLUG`, `INVENIO_COLLECTIONS_UI_URL_PREFIX` or `COMMUNITIES_COLLECTIONS_MENU_ORDER` are not managed by this helper — see the [Collections administration guide](/administration/collections) for the feature overview and these low-level settings.
+Variables such as `COLLECTIONS_UI_URL_PREFIX` or `COMMUNITIES_COLLECTIONS_MENU_ORDER` are not managed by this helper — see the [Collections administration guide](/administration/collections) for the feature overview and these low-level settings.
 
 ### Example
 
@@ -578,9 +586,13 @@ import oarepo_config as config
 
 config.configure_collections(
     # show the Collections menu item and enable collection management
-    communities_collections_enabled=True,
-    # allow 3 levels of hierarchy: root + children + grandchildren
-    max_depth=2,
+    enabled=True,
+    # allow up to 20 collection trees per community
+    max_trees=20,
+    # allow up to 50 collections in each tree
+    max_collections_per_tree=50,
+    # disable global (cross-repository) collections
+    community_slug=None,
 )
 ```
 
