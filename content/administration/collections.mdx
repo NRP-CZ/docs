@@ -12,7 +12,8 @@ content. Collections do not change who can see a record. Users only see the reco
 
 Collections are built on top of InvenioRDM's collections feature. For the
 underlying concepts (collection trees, per-collection search queries, nesting,
-and the Python API used to create them), see the upstream
+and how to create them — via the community settings panel or the Python API), see
+the upstream
 <a href="https://inveniordm.docs.cern.ch/operate/customize/collections/" target="_blank" rel="noopener noreferrer">InvenioRDM collections documentation</a>.
 This page describes what NRP adds on top of it and how to enable it.
 
@@ -39,9 +40,10 @@ In RDM 15, you can also change the default limits — see the
 <Badge variant="yellow">Requires RDM 15</Badge>
 
 InvenioRDM scopes each collection tree to a single community, so a collection
-only ever searches within that community's records. NRP adds the concept of
+only ever contains records from the single community it is defined for. NRP adds
+the concept of
 **global collections**: a designated *holder* community whose collection trees
-search across **every published record in the repository**, not just the records
+can contain **every published record in the repository**, not just the records
 tagged with that community.
 
 Internally, when a collection belongs to the holder community the usual
@@ -59,14 +61,14 @@ enabled first.
 
 #### Enable collections
 
-Make sure `config.configure_collections()` is in your `invenio.cfg` — see
-[Enabling collections](#enabling-collections).
+Make sure `config.configure_collections(community_slug="global")` is in your
+`invenio.cfg` — see [Enabling collections](#enabling-collections).
 
 #### Add the global collections community
 
-Global collections live in a dedicated community whose slug matches the
-`community_slug` parameter (`global` by default). Add it to the community fixture in
-`app_data/communities.yaml`:
+Global collections live in a dedicated community whose slug is `global`. The
+slug is fixed — reserved for this use case and cannot be changed. Add it
+to the community fixture in `app_data/communities.yaml`:
 
 ```yaml filename="app_data/communities.yaml"
 - slug: global
@@ -88,25 +90,17 @@ Global collections live in a dedicated community whose slug matches the
 #### Load the fixture
 
 ```bash
-.venv/bin/invenio rdm-records fixtures
+./run.sh invenio rdm-records fixtures
 ```
 <Callout type="info">
   The loader **skips slugs that already exist**. If a `global` community is already
-  present, the fixture does nothing.
+  present, the command does nothing.
 </Callout>
 
 </Steps>
 
-
-`config.configure_collections()` sets the following defaults:
-
-| Constant | Default | Description |
-|----------|---------|-------------|
-| `COMMUNITIES_COLLECTIONS_ENABLED` | `True` | Turns the collections feature on or off. |
-| `COLLECTIONS_MAX_DEPTH` | `1` | Collections can have one level of subcollections; this cannot be changed. |
-| `COLLECTIONS_COMMUNITY_SLUG` | `"global"` | The community that holds collections spanning the whole repository; set to `None` to turn them off. |
-| `COLLECTIONS_MAX_TREES` | `10` | How many collection trees a community can have. Set to `0` for no limit. |
-| `COLLECTIONS_MAX_COLLECTIONS_PER_TREE` | `100` | How many collections one tree can contain. Set to `0` for no limit. |
+The constants set by `config.configure_collections()` are listed in the
+[configuration reference](/customize/configure/reference#configure_collections).
 
 The remaining collection-related variables are not covered by the helper and are set directly in `invenio.cfg`:
 
