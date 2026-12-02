@@ -16,6 +16,56 @@ The community works both ways: the CESNET Invenio development team passes on cod
 ### Meetings details & presentations
 
 <details>
+<summary><b>2027-01-06 — Adding custom metadata models in Invenio</b></summary>
+
+The presentation covers adding custom metadata models in CESNET Invenio, main concepts​, CCMM preset​ and extending metadata model presets​.
+
+The meetings are open to everyone working with CESNET Invenio.
+
+</details>
+
+<details>
+<summary><b>2026-12-02 — Customizing Invenio GUI</b></summary>
+
+Second meeting of the monthly CESNET Invenio Community series. The main topic is customizing the Invenio GUI — how to adapt visual identity, deposition forms, detail pages, search facets and previewers, and what to configure.
+
+**Update & roadmap**
+
+* CESNET Invenio 14 released 22 Nov 2026 (+~14 months support); migration follows the migration guide
+* CESNET Invenio 15 feature requests by 31 Dec 2026 (cesnet-invenio@eosc.cz)
+* Configurable deposition workflows — records enter communities only through review; workflow/request/community presets now required in models
+* Simplified configuration — workflow presets, model UI updates, configurable record-detail sidebar
+* Perun sync is one-way — groups flow into the repository; community roles set in Invenio are not synced back
+* Updated community roles and permissions — request recipients and notifications derived from `can_manage` and `can_curate`
+* Infrastructure & data model — MinIO → RustFS, new vocabulary/SKOS mappings, subjects as vocabulary records, CCMM `related_resources`
+* Generic RO-Crate export/import — detached (metadata only) / attached (ZIP with metadata, README, files); ZIP and BagIt supported, AIP planned for archival workflow
+* ARK support — configurable shoulder and handler, including legacy identifier records
+* Collections — new in CESNET Invenio 14, covered in the second part
+
+**Next meeting** — Wednesday 6 Jan, 11:00: Adding custom metadata models in Invenio. Vote in the chat for the February topic: Controlled data access (3) and Bulk metadata upload and file transfer (6).
+
+**Customizing Invenio GUI**
+
+* Three approaches: standard models + visual identity only; extend default models and UI; fully detached UI via API — not recommended.
+* Scope: designing a functional GUI — key pages (homepage, deposition form, result list, detail), main concepts and principles, basics of implementation, links to docs and examples.
+* Stack: hybrid architecture — UI modules as Python packages, Jinja/JinjaX server-side, JavaScript/React (RSpack) client-side; design system Semantic UI.
+* Design resources: Figma Semantic UI kit + layout template repository (latest: Catch-all); design consultations with repository specialists and the UX team via ux@e-infra.cz; WCAG contrast checker; EOSC CZ visual identity guidelines (coming soon).
+* Visual identity: naming, URL, logo, colours, banner, required publicity — see Branding & styling docs.
+* Deposition forms: sections → fields → components, customized in `semantic-ui/js/<repo>/forms` (`index.js`, presets, `oarepo-ui` components); custom React components wrapped via Formik (example: `react-colorful` for sample colour).
+* Record detail: custom fields via Jinja template override of the `record_content` block with `ui_label` / `ui_value` filters.
+* Search facets: auto-generated only for supported field types; use the renamed model field path, not the CCMM name (e.g. `metadata.dates.type`); controlled by `AddFacetGroup` in `datasets/model.py`.
+* Data previewers: custom previewers possible — example FITS → JPEG in the Physics Repository, using `astropy`.
+* Collections: groups of records defined by saved searches, global or community-scoped, hierarchical trees, enabled via `configure_collections(...)`, managed in Community → Settings → Collections.
+* Best practice: reuse existing components, change one thing at a time, escalate config → LESS → template override → component override → custom component; use CESNET Invenio AI skills when coding with agents; report bugs to cesnet-invenio@eosc.cz.
+* Reference codebases: Data Catch-all (core CCMM model) plus Physics Repository, CzBIRD, Flowcyto, Repository for Chemical Biology Data; W3Schools React basics for frontend beginners.
+
+**Discussion**
+
+Availability of the presentation and supporting materials — where will they be published - presentation will be shared in email incl. recording. The complete list of meetings incl. presentation and recordings (if available) provided in document below Program and Meeting Minutes.
+
+</details>
+
+<details>
 <summary><b>2026-11-04 — Deposition Workflows</b></summary>
 
 First meeting of the new monthly CESNET Invenio Community series. The main topic is deposition workflows — how deposition works in CESNET Invenio today, where it gets stuck, and what to configure.
@@ -49,16 +99,7 @@ First meeting of the new monthly CESNET Invenio Community series. The main topic
 
 </details>
 
-<details>
-<summary><b>2026-12-02 — Customizing Invenio GUI</b></summary>
-
-The presentation covers designing a good GUI for CESNET Invenio, the main concepts and principles, and the basics of implementing a design — plus links to documentation and example implementations. We will look at the key pages (homepage, results list, record detail, deposition form), Figma components, the hybrid architecture (Jinja server-side rendering, React bundled via Webpack/RSpack, Semantic UI), key folders, and example use cases: visual identity, the deposition form, integrating a custom React component, custom search facets, custom fields on    record detail, and custom data previewers.
-
-The meetings are open to everyone working with CESNET Invenio.
-
-</details>
-
-Past sessions' details, including presentation and recording links, are kept in a publicly accessible document **[Program and Meeting Minutes](https://researchinfracz.sharepoint.com/:w:/s/NRP/IQAHsu0icKeCR57WWqIclxr8AZch43QbIN9Klc0AXCT9SNU?e=buvvZP)**.
+Sessions' details, including presentation and recording links, are kept in a publicly accessible document **[Program and Meeting Minutes](https://researchinfracz.sharepoint.com/:w:/s/NRP/IQAHsu0icKeCR57WWqIclxr8AZch43QbIN9Klc0AXCT9SNU?e=buvvZP)**.
 
 *The document contains also the RepoBuilders community meetings.* 
 
